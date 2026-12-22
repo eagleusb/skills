@@ -1,4 +1,10 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import sources from "../sources.json";
@@ -21,7 +27,7 @@ function resolveRevision(revision: string, cwd?: string) {
   return git(["rev-parse", "--verify", revision], { cwd }).toString().trim();
 }
 
-function validateSkill(tree: string, name: SkillName, cwd: string) {
+function validateSkill(tree: string, name: string, cwd: string) {
   const files = git(["ls-tree", "-rz", tree], { cwd }).toString().split("\0");
 
   for (const file of files) {
@@ -63,11 +69,11 @@ function validateSkill(tree: string, name: SkillName, cwd: string) {
   }
 }
 
-function skillPath(name: SkillName) {
+function skillPath(name: string) {
   return `skills/${name}`;
 }
 
-function manifestPatch(temp: string) {
+function manifestPatch(temp: string, manifest: typeof sources) {
   // Give both paths one prefix component so git apply handles the entire batch together.
   mkdirSync(join(temp, "old"));
   mkdirSync(join(temp, "new"));
@@ -77,7 +83,7 @@ function manifestPatch(temp: string) {
   );
   writeFileSync(
     join(temp, "new/sources.json"),
-    `${JSON.stringify(sources, null, 2)}\n`,
+    `${JSON.stringify(manifest, null, 2)}\n`,
   );
   const diff = Bun.spawnSync(
     [
@@ -103,8 +109,7 @@ function manifestPatch(temp: string) {
   return diff.stdout;
 }
 
-function validateSource(name: SkillName) {
-  const { repository, path, commit } = sources[name];
+function validateLocation(name: string, repository: string, path: string) {
   const repoParts = repository.split("/");
   const segments = [...repoParts, ...path.split("/")];
 
@@ -113,10 +118,6 @@ function validateSource(name: SkillName) {
     segments.some((part) => !/^[\w-][\w.-]*$/.test(part))
   ) {
     throw new Error(`Invalid source for ${name}`);
-  }
-
-  if (typeof commit !== "string" || !/^[0-9a-f]{40}$/.test(commit)) {
-    throw new Error(`Invalid source for ${name}: expected a full commit SHA`);
   }
 }
 
@@ -158,12 +159,7 @@ function verifyPin(name: SkillName, clone: Clone, baseline: string) {
   return pinnedTree;
 }
 
-function skillPatch(
-  name: SkillName,
-  cwd: string,
-  previous: string,
-  next: string,
-) {
+function skillPatch(name: string, cwd: string, previous: string, next: string) {
   validateSkill(next, name, cwd);
   const local = skillPath(name);
   const patch = git(
@@ -190,15 +186,61 @@ function skillPatch(
   return patch;
 }
 
+function applyChanges(
+  temp: string,
+  patches: Uint8Array[],
+  manifest: typeof sources,
+) {
+  // Apply the skill files and their pins together only after all checks pass.
+  const patch = manifestPatch(temp, manifest);
+  git(["apply", "--intent-to-add", "--whitespace=nowarn"], {
+    stdin: Buffer.concat([...patches, patch]),
+  });
+}
+
+function addSkill(args: string[], temp: string) {
+  const [, repository, path] = args;
+  const name = path?.split("/").at(-1);
+
+  if (args.length !== 3 || !repository || !path || !name || !validName(name)) {
+    throw new Error(
+      "Usage: bun run upstream:add <owner/repo> <skill-directory>",
+    );
+  }
+
+  validateLocation(name, repository, path);
+
+  if (Object.hasOwn(sources, name) || existsSync(skillPath(name))) {
+    throw new Error(`Skill already exists: ${name}`);
+  }
+
+  checkWorkspace([name], false);
+  const { dir, commit } = cloneRepository(repository, join(temp, "upstream"));
+  const tree = resolveRevision(`${commit}:${path}`, dir);
+  // With empty stdin, mktree gives us a baseline for an all-new directory.
+  const emptyTree = git(["mktree"], { cwd: dir }).toString().trim();
+  const patch = skillPatch(name, dir, emptyTree, tree);
+  const manifest = { ...sources, [name]: { repository, path, commit } };
+  applyChanges(temp, [patch], manifest);
+  console.log(
+    `${name} added https://github.com/${repository}/tree/${commit}/${path}`,
+  );
+}
+
 function processSkills(names: SkillName[], temp: string, verify: boolean) {
   const baseline = verify ? git(["write-tree"]).toString().trim() : "HEAD";
   const clones = new Map<string, Clone>();
   const patches = [];
 
   for (const name of names) {
-    validateSource(name);
     const source = sources[name];
-    const { repository, path } = source;
+    const { repository, path, commit } = source;
+    validateLocation(name, repository, path);
+
+    if (typeof commit !== "string" || !/^[0-9a-f]{40}$/.test(commit)) {
+      throw new Error(`Invalid source for ${name}: expected a full commit SHA`);
+    }
+
     let clone = clones.get(repository);
 
     if (!clone) {
@@ -226,32 +268,20 @@ function processSkills(names: SkillName[], temp: string, verify: boolean) {
     console.log(`${name} changed ${url}`);
   }
 
-  if (!patches.length) {
-    return;
+  if (patches.length) {
+    applyChanges(temp, patches, sources);
   }
+}
 
-  // Apply the skill files and their pins together only after all checks pass.
-  patches.push(manifestPatch(temp));
-  git(["apply", "--intent-to-add", "--whitespace=nowarn"], {
-    stdin: Buffer.concat(patches),
-  });
+function validName(name: string) {
+  return /^[a-z0-9][a-z0-9-]*$/.test(name);
 }
 
 function isSkill(name: string): name is SkillName {
-  return /^[a-z0-9][a-z0-9-]*$/.test(name) && Object.hasOwn(sources, name);
+  return validName(name) && Object.hasOwn(sources, name);
 }
 
-function main(args: string[]) {
-  const verify = args.length === 1 && args[0] === "--verify";
-  const updateAll = args.length === 1 && args[0] === "--all";
-  const names = verify || updateAll ? Object.keys(sources) : [...new Set(args)];
-
-  if (!names.length || !names.every(isSkill)) {
-    throw new Error(
-      "Usage: bun run upstream:update <skill...> | --all (see sources.json)",
-    );
-  }
-
+function checkWorkspace(names: string[], verify: boolean) {
   if (git(["rev-parse", "--show-prefix"]).toString().trim()) {
     throw new Error("Run from the repository root");
   }
@@ -286,10 +316,28 @@ function main(args: string[]) {
       "Selected skills or sources.json have local changes. Preserve them before importing.",
     );
   }
+}
 
+function main(args: string[]) {
   const temp = mkdtempSync(join(tmpdir(), "skills-update-"));
-
   try {
+    if (args[0] === "--add") {
+      addSkill(args, temp);
+      return;
+    }
+
+    const verify = args.length === 1 && args[0] === "--verify";
+    const updateAll = args.length === 1 && args[0] === "--all";
+    const names =
+      verify || updateAll ? Object.keys(sources) : [...new Set(args)];
+
+    if (!names.length || !names.every(isSkill)) {
+      throw new Error(
+        "Usage: bun run upstream:update <skill...> | --all (see sources.json)",
+      );
+    }
+
+    checkWorkspace(names, verify);
     processSkills(names, temp, verify);
   } finally {
     rmSync(temp, { recursive: true, force: true });

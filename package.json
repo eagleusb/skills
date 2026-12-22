@@ -4,6 +4,7 @@
     "skills:list": "skills add . --list",
     "skills:install": "skills add . -g --copy --no-config --skill",
     "skills:verify": "bun scripts/verify.ts",
+    "upstream:add": "bun scripts/update.ts --add",
     "upstream:update": "bun scripts/update.ts",
     "upstream:verify": "bun scripts/update.ts --verify",
     "typecheck": "tsc --noEmit"

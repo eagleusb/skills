@@ -201,3 +201,65 @@ test("rejects local drift even when the manifest includes a matching local tree"
   expect(update("gcloud").stderr.toString()).toContain("differ from pinned");
   expect(git(local, "status", "--porcelain")).toBe("");
 });
+
+test("adds a complete skill and its pin in one reviewable diff", async () => {
+  const path = "skills/cloud/example";
+  const markdown = "---\nname: example\ndescription: Example skill\n---\n";
+  await Bun.write(join(upstream, path, "SKILL.md"), markdown);
+  await Bun.write(join(upstream, path, "references/guide.md"), "Guide");
+  commit(upstream);
+  const pin = git(upstream, "rev-parse", "HEAD").trim();
+  const result = update("--add", "google/skills", path);
+  expect(result.stderr.toString()).toBe("");
+  expect(result.exitCode).toBe(0);
+  expect(result.stdout.toString()).toContain(
+    `https://github.com/google/skills/tree/${pin}/${path}`,
+  );
+  expect(git(local, "diff", "--cached")).toBe("");
+  expect(git(local, "diff", "--name-status")).toBe(
+    "A\tskills/example/SKILL.md\nA\tskills/example/references/guide.md\nM\tsources.json\n",
+  );
+  const manifest = await Bun.file(join(local, "sources.json")).json();
+  expect(manifest.example).toEqual({
+    repository: "google/skills",
+    path,
+    commit: pin,
+  });
+  git(local, "add", ".");
+  expect(update("--verify").exitCode).toBe(0);
+});
+
+test("rejects duplicate names, invalid paths and unmanaged local directories", async () => {
+  await Bun.write(join(local, "skills/custom/notes.md"), "preserve");
+  expect(
+    update("--add", "google/skills", "skills/cloud/gcloud").stderr.toString(),
+  ).toContain("already exists");
+  expect(
+    update("--add", "google/skills", "skills/custom").stderr.toString(),
+  ).toContain("already exists");
+  expect(
+    update("--add", "google/skills", "../example").stderr.toString(),
+  ).toContain("Invalid source");
+  expect(
+    update("--add", "owner/repo/other", "skills/example").stderr.toString(),
+  ).toContain("Invalid source");
+  expect(update("--add", "google/skills").exitCode).toBe(1);
+  expect(git(local, "diff")).toBe("");
+});
+
+test("refuses unsafe imports and mismatched names without writing files", async () => {
+  await Bun.write(join(upstream, "skills/wrong/SKILL.md"), original);
+  await Bun.write(
+    join(upstream, "skills/unsafe/SKILL.md"),
+    "---\nname: unsafe\n---\n",
+  );
+  symlinkSync("../wrong/SKILL.md", join(upstream, "skills/unsafe/link"));
+  commit(upstream);
+  expect(
+    update("--add", "google/skills", "skills/unsafe").stderr.toString(),
+  ).toContain("Unsupported upstream file");
+  expect(
+    update("--add", "google/skills", "skills/wrong").stderr.toString(),
+  ).toContain("Invalid SKILL.md");
+  expect(git(local, "status", "--porcelain")).toBe("");
+});
