@@ -1,0 +1,107 @@
+{
+  "chrome-extensions": {
+    "repository": "googlechrome/modern-web-guidance",
+    "path": "skills/chrome-extensions",
+    "commit": "9e70fa4c808b52364eb85c645e261523231176f6"
+  },
+  "cloud-run-basics": {
+    "repository": "google/skills",
+    "path": "skills/cloud/cloud-run-basics",
+    "commit": "51508b37f2ee6562136e8a31a8fc980e194d832a"
+  },
+  "cloud-sql-basics": {
+    "repository": "google/skills",
+    "path": "skills/cloud/cloud-sql-basics",
+    "commit": "51508b37f2ee6562136e8a31a8fc980e194d832a"
+  },
+  "context7-mcp": {
+    "repository": "upstash/context7",
+    "path": "skills/context7-mcp",
+    "commit": "32dccfd687e29a37919e44bcca85487b3e356590"
+  },
+  "gcloud": {
+    "repository": "google/skills",
+    "path": "skills/cloud/gcloud",
+    "commit": "51508b37f2ee6562136e8a31a8fc980e194d832a"
+  },
+  "gh-actions-lock": {
+    "repository": "github/gh-actions-lock",
+    "path": "skills/gh-actions-lock",
+    "commit": "0f2448c295a1595a53f7a1c341e28099bbddf69f"
+  },
+  "gh-stack": {
+    "repository": "github/gh-stack",
+    "path": "skills/gh-stack",
+    "commit": "80b6d6e910cc1b7eaa26b961d7721ade21084fed"
+  },
+  "git-commit": {
+    "repository": "github/awesome-copilot",
+    "path": "skills/git-commit",
+    "commit": "e24be77e6f203409cf99ab7d5a67e1540cb386d3"
+  },
+  "gke-basics": {
+    "repository": "google/skills",
+    "path": "skills/cloud/gke-basics",
+    "commit": "51508b37f2ee6562136e8a31a8fc980e194d832a"
+  },
+  "gke-cost-optimization": {
+    "repository": "google/skills",
+    "path": "skills/cloud/gke-cost-optimization",
+    "commit": "51508b37f2ee6562136e8a31a8fc980e194d832a"
+  },
+  "google-cloud-solution-architecture": {
+    "repository": "google/skills",
+    "path": "skills/cloud/google-cloud-solution-architecture",
+    "commit": "51508b37f2ee6562136e8a31a8fc980e194d832a"
+  },
+  "google-cloud-storage-basics": {
+    "repository": "google/skills",
+    "path": "skills/cloud/google-cloud-storage-basics",
+    "commit": "51508b37f2ee6562136e8a31a8fc980e194d832a"
+  },
+  "google-cloud-storage-bucket-architect": {
+    "repository": "google/skills",
+    "path": "skills/cloud/google-cloud-storage-bucket-architect",
+    "commit": "51508b37f2ee6562136e8a31a8fc980e194d832a"
+  },
+  "google-cloud-waf-cost-optimization": {
+    "repository": "google/skills",
+    "path": "skills/cloud/google-cloud-waf-cost-optimization",
+    "commit": "51508b37f2ee6562136e8a31a8fc980e194d832a"
+  },
+  "google-cloud-waf-operational-excellence": {
+    "repository": "google/skills",
+    "path": "skills/cloud/google-cloud-waf-operational-excellence",
+    "commit": "51508b37f2ee6562136e8a31a8fc980e194d832a"
+  },
+  "google-cloud-waf-performance-optimization": {
+    "repository": "google/skills",
+    "path": "skills/cloud/google-cloud-waf-performance-optimization",
+    "commit": "51508b37f2ee6562136e8a31a8fc980e194d832a"
+  },
+  "google-cloud-waf-reliability": {
+    "repository": "google/skills",
+    "path": "skills/cloud/google-cloud-waf-reliability",
+    "commit": "51508b37f2ee6562136e8a31a8fc980e194d832a"
+  },
+  "google-cloud-waf-security": {
+    "repository": "google/skills",
+    "path": "skills/cloud/google-cloud-waf-security",
+    "commit": "51508b37f2ee6562136e8a31a8fc980e194d832a"
+  },
+  "modern-web-guidance": {
+    "repository": "googlechrome/modern-web-guidance",
+    "path": "skills/modern-web-guidance",
+    "commit": "f86bda736bdb4cf7391e097b74adb0c2c8b700d0"
+  },
+  "rendercv": {
+    "repository": "rendercv/rendercv-skill",
+    "path": "skills/rendercv",
+    "commit": "3795c13735aa1deda2022e1774879d7f1c595efd"
+  },
+  "terraform-style-guide": {
+    "repository": "hashicorp/agent-skills",
+    "path": "plugins/terraform/skills/terraform-style-guide",
+    "commit": "5e30fa5c867ba6777c37e4206babfd08049c396f"
+  }
+}
