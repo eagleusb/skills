@@ -33,6 +33,27 @@ The verification task uses the [Skills API](https://github.com/vercel-labs/skill
 to check that the global installation and lockfile match this checkout's skill
 names and source. It does not compare the contents of installed files.
 
+## Additions
+
+On a review branch, pass the GitHub repository and the directory containing
+`SKILL.md`. The directory name must match the skill's frontmatter name.
+
+```sh
+git switch -c add/example
+bun run upstream:add owner/repo skills/example
+git diff
+```
+
+The task fetches the default branch over SSH and adds `skills/example/` and
+its full commit SHA in `sources.json` for review. It leaves the global
+installation untouched. After reviewing the files, stage and verify them.
+
+```sh
+git add skills/example sources.json
+bun run upstream:verify
+bun run skills:list
+```
+
 ## Updates
 
 [sources.json](sources.json) pins each managed skill to a GitHub repository,

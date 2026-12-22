@@ -6,6 +6,7 @@
 - After tooling changes, run `bun install --frozen-lockfile`, `bun run typecheck` and `bun test`.
 - Keep supporting files inside the skill directory and preserve relative links.
 - Prefer SSH for Git operations. Use HTTPS for browser review links.
+- Add new skills on a review branch with `bun run upstream:add <owner/repo> <skill-directory>`. Include the printed commit link in the pull request.
 - Run `bun run upstream:update <skill>` on a review branch. Include the printed upstream commit links in the pull request.
 - Pin each skill in `sources.json` to its verified GitHub repository, directory and full commit SHA. Keep the entire skill directory identical to the pinned upstream tree.
 - Review pin changes with their skill diffs. Run `bun run upstream:verify` after staging both.
