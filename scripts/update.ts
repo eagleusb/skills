@@ -2,7 +2,6 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import sources from "../sources.json";
-
 import type { Clone, GitOptions, SkillName } from "./types";
 
 function git(args: string[], options: GitOptions = {}) {
@@ -18,7 +17,11 @@ function git(args: string[], options: GitOptions = {}) {
   return result.stdout;
 }
 
-function validate(tree: string, name: SkillName, cwd: string) {
+function resolveRevision(revision: string, cwd?: string) {
+  return git(["rev-parse", "--verify", revision], { cwd }).toString().trim();
+}
+
+function validateSkill(tree: string, name: SkillName, cwd: string) {
   const files = git(["ls-tree", "-rz", tree], { cwd }).toString().split("\0");
 
   for (const file of files) {
@@ -27,12 +30,16 @@ function validate(tree: string, name: SkillName, cwd: string) {
     }
 
     const path = file.slice(file.indexOf("\t") + 1);
+    const lowerPath = path.toLowerCase();
+    const gitPath = lowerPath
+      .split("/")
+      .some((part) => part.startsWith(".git"));
 
     if (
       !file.startsWith("100644 blob ") ||
       /[\p{Cc}\\]/u.test(path) ||
-      path.split("/").some((part) => part.toLowerCase().startsWith(".git")) ||
-      (path.includes("/") && path.toLowerCase().endsWith("/skill.md"))
+      gitPath ||
+      lowerPath.endsWith("/skill.md")
     ) {
       throw new Error(
         `Unsupported upstream file in ${name}: ${JSON.stringify(path)}`,
@@ -40,7 +47,7 @@ function validate(tree: string, name: SkillName, cwd: string) {
     }
   }
 
-  const markdown = git(["show", `${tree}/SKILL.md`], { cwd }).toString();
+  const markdown = git(["show", `${tree}:SKILL.md`], { cwd }).toString();
   const [prefix, header, body] = markdown.split(/^---\s*$/m, 3);
   const metadata: unknown = header && Bun.YAML.parse(header);
 
@@ -96,118 +103,138 @@ function manifestPatch(temp: string) {
   return diff.stdout;
 }
 
-function collect(names: SkillName[], temp: string, verify: boolean) {
+function validateSource(name: SkillName) {
+  const { repository, path, commit } = sources[name];
+  const repoParts = repository.split("/");
+  const segments = [...repoParts, ...path.split("/")];
+
+  if (
+    repoParts.length !== 2 ||
+    segments.some((part) => !/^[\w-][\w.-]*$/.test(part))
+  ) {
+    throw new Error(`Invalid source for ${name}`);
+  }
+
+  if (typeof commit !== "string" || !/^[0-9a-f]{40}$/.test(commit)) {
+    throw new Error(`Invalid source for ${name}: expected a full commit SHA`);
+  }
+}
+
+function cloneRepository(repository: string, dir: string): Clone {
+  git([
+    "clone",
+    "--bare",
+    "--single-branch",
+    "--filter=blob:none",
+    "--no-tags",
+    `git@github.com:${repository}.git`,
+    dir,
+  ]);
+  return { dir, commit: resolveRevision("HEAD", dir) };
+}
+
+function verifyPin(name: SkillName, clone: Clone, baseline: string) {
+  const { commit, path } = sources[name];
+  const ancestry = Bun.spawnSync(
+    ["git", "merge-base", "--is-ancestor", commit, clone.commit],
+    { cwd: clone.dir },
+  );
+
+  if (ancestry.exitCode !== 0) {
+    throw new Error(
+      `${name}: upstream history does not contain pinned commit ${commit}`,
+    );
+  }
+
+  const pinnedTree = resolveRevision(`${commit}:${path}`, clone.dir);
+  const localTree = resolveRevision(`${baseline}:${skillPath(name)}`);
+
+  if (localTree !== pinnedTree) {
+    throw new Error(
+      `${name}: local files differ from pinned tree ${pinnedTree}`,
+    );
+  }
+
+  return pinnedTree;
+}
+
+function skillPatch(
+  name: SkillName,
+  cwd: string,
+  previous: string,
+  next: string,
+) {
+  validateSkill(next, name, cwd);
+  const local = skillPath(name);
+  const patch = git(
+    [
+      "diff",
+      "--binary",
+      "--no-ext-diff",
+      "--no-textconv",
+      "--no-renames",
+      "--no-color",
+      `--src-prefix=a/${local}/`,
+      `--dst-prefix=b/${local}/`,
+      previous,
+      next,
+      "--",
+    ],
+    { cwd },
+  );
+
+  if (!patch.length) {
+    throw new Error(`${name}: missing patch for changed upstream tree`);
+  }
+
+  return patch;
+}
+
+function processSkills(names: SkillName[], temp: string, verify: boolean) {
   const baseline = verify ? git(["write-tree"]).toString().trim() : "HEAD";
   const clones = new Map<string, Clone>();
   const patches = [];
 
   for (const name of names) {
+    validateSource(name);
     const source = sources[name];
-    const { repository, path, commit: pinned } = source;
-    const segments = [...repository.split("/"), ...path.split("/")];
-
-    if (
-      repository.split("/").length !== 2 ||
-      !segments.every((part) => /^[\w-][\w.-]*$/.test(part)) ||
-      typeof pinned !== "string" ||
-      !/^[0-9a-f]{40}$/.test(pinned)
-    ) {
-      throw new Error(`Invalid source for ${name}`);
-    }
-
+    const { repository, path } = source;
     let clone = clones.get(repository);
 
     if (!clone) {
-      const dir = join(temp, String(clones.size));
-      git([
-        "clone",
-        "--bare",
-        "--single-branch",
-        "--filter=blob:none",
-        "--no-tags",
-        `git@github.com:${repository}.git`,
-        dir,
-      ]);
-      const commit = git(["-C", dir, "rev-parse", "HEAD"]).toString().trim();
-      clone = { dir, commit };
+      clone = cloneRepository(repository, join(temp, String(clones.size)));
       clones.set(repository, clone);
     }
 
-    const { dir: cwd, commit } = clone;
-    const local = skillPath(name);
-    const previous = `${pinned}:${path}`;
-    const tree = `${commit}:${path}`;
-    const ancestry = Bun.spawnSync(
-      ["git", "merge-base", "--is-ancestor", pinned, commit],
-      { cwd },
-    );
-
-    if (ancestry.exitCode !== 0) {
-      throw new Error(
-        `${name}: upstream history does not contain pinned commit ${pinned}`,
-      );
-    }
-
-    const expected = git(["rev-parse", "--verify", previous], { cwd })
-      .toString()
-      .trim();
-    const actual = git(["rev-parse", "--verify", `${baseline}:${local}`])
-      .toString()
-      .trim();
-
-    if (expected !== actual) {
-      throw new Error(
-        `${name}: local files differ from pinned tree ${expected}`,
-      );
-    }
+    const pinnedTree = verifyPin(name, clone, baseline);
 
     if (verify) {
-      console.log(`${name} verified ${pinned}`);
+      console.log(`${name} verified ${source.commit}`);
       continue;
     }
 
-    const url = `https://github.com/${repository}/tree/${commit}/${path}`;
+    const url = `https://github.com/${repository}/tree/${clone.commit}/${path}`;
+    const latestTree = resolveRevision(`${clone.commit}:${path}`, clone.dir);
 
-    if (
-      git(["rev-parse", "--verify", tree], { cwd }).toString().trim() ===
-      expected
-    ) {
+    if (latestTree === pinnedTree) {
       console.log(`${name} unchanged ${url}`);
       continue;
     }
 
-    validate(tree, name, cwd);
-
-    const patch = git(
-      [
-        "diff",
-        "--binary",
-        "--no-ext-diff",
-        "--no-textconv",
-        "--no-renames",
-        "--no-color",
-        `--src-prefix=a/${local}/`,
-        `--dst-prefix=b/${local}/`,
-        previous,
-        tree,
-        "--",
-      ],
-      { cwd },
-    );
-    if (!patch.length) {
-      throw new Error(`${name}: missing patch for changed upstream tree`);
-    }
-
+    patches.push(skillPatch(name, clone.dir, pinnedTree, latestTree));
+    source.commit = clone.commit;
     console.log(`${name} changed ${url}`);
-    source.commit = commit;
-    patches.push(patch);
   }
 
-  if (patches.length) {
-    patches.push(manifestPatch(temp));
+  if (!patches.length) {
+    return;
   }
 
-  return Buffer.concat(patches);
+  // Apply the skill files and their pins together only after all checks pass.
+  patches.push(manifestPatch(temp));
+  git(["apply", "--intent-to-add", "--whitespace=nowarn"], {
+    stdin: Buffer.concat(patches),
+  });
 }
 
 function isSkill(name: string): name is SkillName {
@@ -216,10 +243,8 @@ function isSkill(name: string): name is SkillName {
 
 function main(args: string[]) {
   const verify = args.length === 1 && args[0] === "--verify";
-  const names =
-    verify || (args.length === 1 && args[0] === "--all")
-      ? Object.keys(sources)
-      : [...new Set(args)];
+  const updateAll = args.length === 1 && args[0] === "--all";
+  const names = verify || updateAll ? Object.keys(sources) : [...new Set(args)];
 
   if (!names.length || !names.every(isSkill)) {
     throw new Error(
@@ -227,17 +252,19 @@ function main(args: string[]) {
     );
   }
 
-  const branch = git(["branch", "--show-current"]).toString().trim();
-
-  if (
-    (!verify && (!branch || branch === "main")) ||
-    git(["rev-parse", "--show-prefix"]).toString().trim()
-  ) {
-    throw new Error("Run from the repository root on a review branch");
+  if (git(["rev-parse", "--show-prefix"]).toString().trim()) {
+    throw new Error("Run from the repository root");
   }
 
   const paths = names.map(skillPath);
+
   if (!verify) {
+    const branch = git(["branch", "--show-current"]).toString().trim();
+
+    if (!branch || branch === "main") {
+      throw new Error("Run updates on a review branch");
+    }
+
     paths.push("sources.json");
   }
 
@@ -249,6 +276,7 @@ function main(args: string[]) {
     ...paths,
   ]).toString();
 
+  // Verification accepts staged changes. The second porcelain column tracks the working tree.
   const dirty = verify
     ? status.split("\n").some((line) => line && line[1] !== " ")
     : status.length > 0;
@@ -262,13 +290,7 @@ function main(args: string[]) {
   const temp = mkdtempSync(join(tmpdir(), "skills-update-"));
 
   try {
-    const patch = collect(names, temp, verify);
-
-    if (patch.length) {
-      git(["apply", "--intent-to-add", "--whitespace=nowarn"], {
-        stdin: patch,
-      });
-    }
+    processSkills(names, temp, verify);
   } finally {
     rmSync(temp, { recursive: true, force: true });
   }
