@@ -9,7 +9,7 @@ concurrency: skills-report
 jobs:
   check:
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     outputs:
       changed: ${{ steps.diff.outputs.changed }}
     steps:
@@ -39,7 +39,7 @@ jobs:
   publish:
     needs: check
     if: always() && !cancelled() && needs.check.outputs.changed == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     permissions:
       contents: write
     steps:
