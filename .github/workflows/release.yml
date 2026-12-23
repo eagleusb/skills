@@ -29,8 +29,6 @@ jobs:
             target: linux-x64
           - runner: ubuntu-26.04-arm
             target: linux-arm64
-          - runner: macos-15
-            target: darwin-arm64
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v7.0.1
@@ -68,6 +66,6 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          sha256sum skillz-{linux-x64,linux-arm64,darwin-arm64}.tar.gz > SHA256SUMS
+          sha256sum skillz-linux-{x64,arm64}.tar.gz > SHA256SUMS
           sha256sum --check SHA256SUMS
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes skillz-*.tar.gz SHA256SUMS

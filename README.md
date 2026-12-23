@@ -132,7 +132,7 @@ Bun 1.5.0 compiles `dist/skillz` ahead of time with `bun compile --trim`.
 The checks and release workflows both test the compiled executable.
 
 Push a reviewed tag such as `v1.2.3` to publish a GitHub Release with native
-Linux x64, Linux arm64 and macOS arm64 archives plus `SHA256SUMS`.
+Linux x64 and arm64 archives plus `SHA256SUMS`.
 The daily workflow needs permission to commit README changes to main.
 
 After changing a workflow or action reference, run the following with an
