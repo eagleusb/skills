@@ -1,89 +1,149 @@
 # Skills
 
-This local checkout of `eagleusb/skills` is the sole source for my global skills.
-Codex, `agy` and `vibe-cli` share the same installation in `~/.agents/skills/`.
+[![Skills integrity](https://github.com/eagleusb/skills/actions/workflows/skills.yml/badge.svg?branch=main)](https://github.com/eagleusb/skills/actions/workflows/skills.yml)
 
-## Architecture
+This checkout supplies the shared installation in `~/.agents/skills/` for Codex,
+`agy` and `vibe-cli`. Each directory under [skills/](skills/) is a reviewed copy
+of a GitHub directory pinned in [sources.json](sources.json).
 
-```text
-Upstream repositories → reviewed changes in this checkout → ~/.agents/skills/
+## Upstream status
+
+The daily check runs at 05:17 UTC. The badge reports workflow health.
+A new upstream version leaves the check green while local drift, rewritten
+history or an incomplete check fails it. Updates compare the skill directory
+alone. The comparison links show all repository changes between commits.
+
+<!-- skillz:start -->
+21/21 verified · 2 updates available
+
+| Skill | Upstream | Pin | Integrity | Updates |
+| --- | --- | --- | --- | --- |
+| [chrome-extensions](skills/chrome-extensions/) | [googlechrome/modern-web-guidance](https://github.com/googlechrome/modern-web-guidance/tree/9e70fa4c808b52364eb85c645e261523231176f6/skills/chrome-extensions) | [9e70fa4](https://github.com/googlechrome/modern-web-guidance/commit/9e70fa4c808b52364eb85c645e261523231176f6) | ✅ Verified | Current |
+| [cloud-run-basics](skills/cloud-run-basics/) | [google/skills](https://github.com/google/skills/tree/51508b37f2ee6562136e8a31a8fc980e194d832a/skills/cloud/cloud-run-basics) | [51508b3](https://github.com/google/skills/commit/51508b37f2ee6562136e8a31a8fc980e194d832a) | ✅ Verified | Current |
+| [cloud-sql-basics](skills/cloud-sql-basics/) | [google/skills](https://github.com/google/skills/tree/51508b37f2ee6562136e8a31a8fc980e194d832a/skills/cloud/cloud-sql-basics) | [51508b3](https://github.com/google/skills/commit/51508b37f2ee6562136e8a31a8fc980e194d832a) | ✅ Verified | Current |
+| [context7-mcp](skills/context7-mcp/) | [upstash/context7](https://github.com/upstash/context7/tree/32dccfd687e29a37919e44bcca85487b3e356590/skills/context7-mcp) | [32dccfd](https://github.com/upstash/context7/commit/32dccfd687e29a37919e44bcca85487b3e356590) | ✅ Verified | Current |
+| [gcloud](skills/gcloud/) | [google/skills](https://github.com/google/skills/tree/51508b37f2ee6562136e8a31a8fc980e194d832a/skills/cloud/gcloud) | [51508b3](https://github.com/google/skills/commit/51508b37f2ee6562136e8a31a8fc980e194d832a) | ✅ Verified | Current |
+| [gh-actions-lock](skills/gh-actions-lock/) | [github/gh-actions-lock](https://github.com/github/gh-actions-lock/tree/0f2448c295a1595a53f7a1c341e28099bbddf69f/skills/gh-actions-lock) | [0f2448c](https://github.com/github/gh-actions-lock/commit/0f2448c295a1595a53f7a1c341e28099bbddf69f) | ✅ Verified | Current |
+| [gh-stack](skills/gh-stack/) | [github/gh-stack](https://github.com/github/gh-stack/tree/80b6d6e910cc1b7eaa26b961d7721ade21084fed/skills/gh-stack) | [80b6d6e](https://github.com/github/gh-stack/commit/80b6d6e910cc1b7eaa26b961d7721ade21084fed) | ✅ Verified | Current |
+| [git-commit](skills/git-commit/) | [github/awesome-copilot](https://github.com/github/awesome-copilot/tree/e24be77e6f203409cf99ab7d5a67e1540cb386d3/skills/git-commit) | [e24be77](https://github.com/github/awesome-copilot/commit/e24be77e6f203409cf99ab7d5a67e1540cb386d3) | ✅ Verified | [Available](https://github.com/github/awesome-copilot/compare/e24be77e6f203409cf99ab7d5a67e1540cb386d3...72b50b3a8e3730d0d4f715cb8202740894414f74) |
+| [gke-basics](skills/gke-basics/) | [google/skills](https://github.com/google/skills/tree/51508b37f2ee6562136e8a31a8fc980e194d832a/skills/cloud/gke-basics) | [51508b3](https://github.com/google/skills/commit/51508b37f2ee6562136e8a31a8fc980e194d832a) | ✅ Verified | Current |
+| [gke-cost-optimization](skills/gke-cost-optimization/) | [google/skills](https://github.com/google/skills/tree/51508b37f2ee6562136e8a31a8fc980e194d832a/skills/cloud/gke-cost-optimization) | [51508b3](https://github.com/google/skills/commit/51508b37f2ee6562136e8a31a8fc980e194d832a) | ✅ Verified | Current |
+| [google-cloud-solution-architecture](skills/google-cloud-solution-architecture/) | [google/skills](https://github.com/google/skills/tree/51508b37f2ee6562136e8a31a8fc980e194d832a/skills/cloud/google-cloud-solution-architecture) | [51508b3](https://github.com/google/skills/commit/51508b37f2ee6562136e8a31a8fc980e194d832a) | ✅ Verified | Current |
+| [google-cloud-storage-basics](skills/google-cloud-storage-basics/) | [google/skills](https://github.com/google/skills/tree/51508b37f2ee6562136e8a31a8fc980e194d832a/skills/cloud/google-cloud-storage-basics) | [51508b3](https://github.com/google/skills/commit/51508b37f2ee6562136e8a31a8fc980e194d832a) | ✅ Verified | Current |
+| [google-cloud-storage-bucket-architect](skills/google-cloud-storage-bucket-architect/) | [google/skills](https://github.com/google/skills/tree/51508b37f2ee6562136e8a31a8fc980e194d832a/skills/cloud/google-cloud-storage-bucket-architect) | [51508b3](https://github.com/google/skills/commit/51508b37f2ee6562136e8a31a8fc980e194d832a) | ✅ Verified | Current |
+| [google-cloud-waf-cost-optimization](skills/google-cloud-waf-cost-optimization/) | [google/skills](https://github.com/google/skills/tree/51508b37f2ee6562136e8a31a8fc980e194d832a/skills/cloud/google-cloud-waf-cost-optimization) | [51508b3](https://github.com/google/skills/commit/51508b37f2ee6562136e8a31a8fc980e194d832a) | ✅ Verified | Current |
+| [google-cloud-waf-operational-excellence](skills/google-cloud-waf-operational-excellence/) | [google/skills](https://github.com/google/skills/tree/51508b37f2ee6562136e8a31a8fc980e194d832a/skills/cloud/google-cloud-waf-operational-excellence) | [51508b3](https://github.com/google/skills/commit/51508b37f2ee6562136e8a31a8fc980e194d832a) | ✅ Verified | Current |
+| [google-cloud-waf-performance-optimization](skills/google-cloud-waf-performance-optimization/) | [google/skills](https://github.com/google/skills/tree/51508b37f2ee6562136e8a31a8fc980e194d832a/skills/cloud/google-cloud-waf-performance-optimization) | [51508b3](https://github.com/google/skills/commit/51508b37f2ee6562136e8a31a8fc980e194d832a) | ✅ Verified | Current |
+| [google-cloud-waf-reliability](skills/google-cloud-waf-reliability/) | [google/skills](https://github.com/google/skills/tree/51508b37f2ee6562136e8a31a8fc980e194d832a/skills/cloud/google-cloud-waf-reliability) | [51508b3](https://github.com/google/skills/commit/51508b37f2ee6562136e8a31a8fc980e194d832a) | ✅ Verified | Current |
+| [google-cloud-waf-security](skills/google-cloud-waf-security/) | [google/skills](https://github.com/google/skills/tree/51508b37f2ee6562136e8a31a8fc980e194d832a/skills/cloud/google-cloud-waf-security) | [51508b3](https://github.com/google/skills/commit/51508b37f2ee6562136e8a31a8fc980e194d832a) | ✅ Verified | Current |
+| [modern-web-guidance](skills/modern-web-guidance/) | [googlechrome/modern-web-guidance](https://github.com/googlechrome/modern-web-guidance/tree/f86bda736bdb4cf7391e097b74adb0c2c8b700d0/skills/modern-web-guidance) | [f86bda7](https://github.com/googlechrome/modern-web-guidance/commit/f86bda736bdb4cf7391e097b74adb0c2c8b700d0) | ✅ Verified | Current |
+| [rendercv](skills/rendercv/) | [rendercv/rendercv-skill](https://github.com/rendercv/rendercv-skill/tree/3795c13735aa1deda2022e1774879d7f1c595efd/skills/rendercv) | [3795c13](https://github.com/rendercv/rendercv-skill/commit/3795c13735aa1deda2022e1774879d7f1c595efd) | ✅ Verified | [Available](https://github.com/rendercv/rendercv-skill/compare/3795c13735aa1deda2022e1774879d7f1c595efd...8827ed90076b85bb0054307415ed24c0e9083326) |
+| [terraform-style-guide](skills/terraform-style-guide/) | [hashicorp/agent-skills](https://github.com/hashicorp/agent-skills/tree/5e30fa5c867ba6777c37e4206babfd08049c396f/plugins/terraform/skills/terraform-style-guide) | [5e30fa5](https://github.com/hashicorp/agent-skills/commit/5e30fa5c867ba6777c37e4206babfd08049c396f) | ✅ Verified | Current |
+<!-- skillz:end -->
+
+## Run skillz
+
+Run from the root of this Git checkout. Download the matching archive and
+`SHA256SUMS` from [Releases](https://github.com/eagleusb/skills/releases).
+For example, on Linux x64, from the download directory:
+
+```sh
+grep ' skillz-linux-x64.tar.gz$' SHA256SUMS | sha256sum --check
+tar -xzf skillz-linux-x64.tar.gz
+install -Dm755 skillz "$HOME/.local/bin/skillz"
 ```
 
-Skills and their supporting files live in [skills/](skills/). Repository tooling
-and tests live in [scripts/](scripts/) and [tests/](tests/). Installation copies
-the skills, so editing the checkout leaves active skills unchanged.
+Add `~/.local/bin` to your PATH. The binary needs Git and reads the current
+checkout's manifest. GitHub access defaults to SSH. Set `SKILLZ_HTTPS=1`
+to use HTTPS for public upstream repositories.
 
-## Installation
+Alternatively, install Bun 1.5.0, run `bun install --frozen-lockfile` and
+substitute `bun run skillz` for `skillz` below.
 
-Run from the repository root. Check the working tree first because the CLI
-includes uncommitted changes. Save any local edits to installed skills before
-replacing them.
+## Install reviewed skills
+
+Start on a clean, reviewed main branch. Save local edits to installed skills
+before replacing them. Installation verifies selected pins and uses the
+[Vercel Skills API](https://github.com/vercel-labs/skills/blob/v1.12.2/docs/api.md)
+to copy files to the universal global destination.
 
 ```sh
 git status --short
+skillz list
+skillz install --all
+skillz verify --global
+```
+
+Use `skillz install gcloud` to refresh a subset. Global verification checks the
+entire inventory, lockfile, source and installed file contents using SHA-256.
+It accounts for Vercel's copy exclusions. Reinstalling leaves obsolete skills
+on disk. Review and remove those separately.
+
+## Check, add and update
+
+`skillz check` compares the Git index to pinned upstream trees and checks for
+updates on default branches. Use `skillz check gcloud --json` for automation.
+`skillz report` refreshes the table above. Both commands return nonzero on
+verification errors. Run `skillz verify` for just the pinned baseline.
+
+Start additions and updates on review branches. For a new skill, pass the
+repository and the path containing SKILL.md. The directory name must match
+the frontmatter name. Run one of these commands per review:
+
+```sh
+git switch -c review/skills
+skillz add owner/repo skills/example
+# Or update selected skills or every managed skill
+skillz update gcloud gh-stack
+skillz update --all
+```
+
+The importer checks ancestry, rejects unsafe file types and protects local
+changes. It applies the full batch as an unstaged patch. Unchanged skill
+trees retain their pins. Inspect the complete diff, stage the intended files
+and pins together, then verify the index.
+
+```sh
+git diff
+git add skills/gcloud skills/gh-stack sources.json
+skillz verify
+skillz list
+```
+
+Git tree IDs cover paths, contents and file modes. They do not authenticate
+publishers. Review repository and path changes, instructions, dependencies,
+permissions and scripts. Include printed commit links in the pull request.
+Only refresh the shared installation after review and merge.
+
+## Development and releases
+
+The [entrypoint](src/skillz.ts) dispatches verbs to commands backed by shared
+modules in [src/lib/](src/lib/). Tests use temporary repositories and homes.
+
+```sh
 bun install --frozen-lockfile
-bun run skills:list
-bun run skills:install '*'
-bun run skills:verify
+bun run typecheck
+bun test
+bun run build
 ```
 
-If prompted, select only the shared `~/.agents/skills/` destination.
-To refresh one skill, run `bun run skills:install gcloud`.
-The verification task uses the [Skills API](https://github.com/vercel-labs/skills/blob/v1.12.2/docs/api.md)
-to check that the global installation and lockfile match this checkout's skill
-names and source. It does not compare the contents of installed files.
+The build produces `dist/skillz` and repeats the tests against it. It tries
+Bun 1.5.0's experimental `bun compile --trim` first. If compilation or
+compatibility tests fail, it retries with `bun build --compile --trim --minify`.
+The build log records the selected mode and binary size.
 
-## Additions
+Push a reviewed tag such as `v1.2.3` to publish a GitHub Release with native
+Linux x64, Linux arm64 and macOS arm64 archives plus `SHA256SUMS`.
+The daily workflow needs permission to commit README changes to main.
 
-On a review branch, pass the GitHub repository and the directory containing
-`SKILL.md`. The directory name must match the skill's frontmatter name.
+After changing a workflow or action reference, run the following with an
+authenticated GitHub CLI and commit the generated lockfile with the workflow.
 
 ```sh
-git switch -c add/example
-bun run upstream:add owner/repo skills/example
-git diff
+gh extension install github/gh-actions-lock
+gh actions-lock
+gh actions-lock --verify
 ```
 
-The task fetches the default branch over SSH and adds `skills/example/` and
-its full commit SHA in `sources.json` for review. It leaves the global
-installation untouched. After reviewing the files, stage and verify them.
-
-```sh
-git add skills/example sources.json
-bun run upstream:verify
-bun run skills:list
-```
-
-## Updates
-
-[sources.json](sources.json) pins each managed skill to a GitHub repository,
-directory and full commit SHA. Verification and updates require SSH access
-to GitHub (`git@github.com`).
-
-Run `bun run upstream:verify` to compare indexed skills with their pinned
-Git trees, including file modes. The check rejects unstaged skill changes.
-
-Start updates from a committed baseline.
-
-```sh
-git switch -c update/skills
-bun run upstream:update gcloud gh-stack
-git diff
-```
-
-Use `bun run upstream:update --all` instead to refresh every mapped skill.
-The updater checks that each selected skill matches its pin and that the pin
-is an ancestor of the upstream default branch. It applies the changed files
-and their new pins in one unstaged patch. Unchanged skills keep their pins.
-It refuses dirty skill directories, local manifest edits, symlinks, executable
-files and submodules.
-
-Pins identify content but do not authenticate publishers. Review repository
-and path changes alongside instructions, scripts, dependencies and permissions.
-Include the printed commit links in the pull request. After merging, refresh the
-global installation from a clean checkout of `main`.
-
-`skills update` skips local sources. Reinstalling also leaves previously installed
-skills that have been removed from the checkout. Review those separately.
-
-[Skills CLI reference](https://github.com/vercel-labs/skills/blob/v1.12.2/docs/commands.md)
+Use `gh actions-lock --relock` only for intentional pin updates and review
+the resulting changes to [.github/workflows/actions.lock](.github/workflows/actions.lock).

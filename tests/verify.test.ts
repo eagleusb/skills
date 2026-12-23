@@ -3,7 +3,9 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const script = join(import.meta.dir, "../scripts/verify.ts");
+const command = process.env.SKILLZ_BINARY
+  ? [process.env.SKILLZ_BINARY]
+  : ["bun", join(import.meta.dir, "../src/skillz.ts")];
 const markdown = "---\nname: example\ndescription: Example skill\n---\n";
 let root: string;
 
@@ -27,7 +29,7 @@ async function verify(
     join(directory, ".skill-lock.json"),
     JSON.stringify({ version: 3, skills }),
   );
-  return Bun.spawnSync(["bun", script], {
+  return Bun.spawnSync([...command, "verify", "--global"], {
     cwd: root,
     env: { ...process.env, HOME: home, XDG_STATE_HOME: state },
   }).exitCode;
@@ -65,4 +67,12 @@ test("rejects untracked installations outside the checkout inventory", async () 
   expect(await verify({ example: { sourceType: "local", source: root } })).toBe(
     1,
   );
+});
+
+test("checks supporting files and respects source copy exclusions", async () => {
+  const lock = { example: { sourceType: "local", source: root } };
+  await Bun.write(join(root, "skills/example/metadata.json"), "{}");
+  expect(await verify(lock)).toBe(0);
+  await Bun.write(join(root, "skills/example/helper.txt"), "helper");
+  expect(await verify(lock)).toBe(1);
 });
