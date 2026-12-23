@@ -1,29 +1,6 @@
-import { listSkills, resolveSource } from "skills";
-
-async function readCheckout() {
-  const checkout = await resolveSource(".");
-
-  try {
-    const names = new Set<string>();
-
-    for (const skill of checkout.skills) {
-      if (skill.path !== `skills/${skill.name}` || skill.duplicates?.length) {
-        throw new Error(`Unexpected or duplicate skill path for ${skill.name}`);
-      }
-
-      names.add(skill.name);
-    }
-
-    if (!names.size) {
-      throw new Error("No local skills found");
-    }
-
-    return { names, url: checkout.source.url };
-  } finally {
-    await checkout.dispose();
-  }
-}
-
+import { listSkills } from "skills";
+import { readCheckout } from "./discovery";
+import { compare } from "./installation";
 async function verifyLockfile(path: string, expected: ReadonlySet<string>) {
   // listSkills skips malformed lock entries and normalizes some names.
   const lock = await Bun.file(path).json();
@@ -37,7 +14,7 @@ async function verifyLockfile(path: string, expected: ReadonlySet<string>) {
   }
 }
 
-async function verify() {
+export async function globalSkills() {
   const checkout = await readCheckout();
   const { skills, lockFiles } = await listSkills({ scope: "global" });
   await verifyLockfile(lockFiles.global, checkout.names);
@@ -57,6 +34,7 @@ async function verify() {
       throw new Error(`${skill.name} points to a different source`);
     }
 
+    await compare(skill.name, skill.path);
     missing.delete(skill.name);
   }
 
@@ -67,11 +45,4 @@ async function verify() {
   console.log(
     `Verified ${skills.length} global skill sources against ${checkout.url}`,
   );
-}
-
-try {
-  await verify();
-} catch (error) {
-  console.error(error instanceof Error ? error.message : error);
-  process.exitCode = 1;
 }

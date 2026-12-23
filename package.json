@@ -1,16 +1,13 @@
 {
   "private": true,
   "scripts": {
-    "skills:list": "skills add . --list",
-    "skills:install": "skills add . -g --copy --no-config --skill",
-    "skills:verify": "bun scripts/verify.ts",
-    "upstream:add": "bun scripts/update.ts --add",
-    "upstream:update": "bun scripts/update.ts",
-    "upstream:verify": "bun scripts/update.ts --verify",
-    "typecheck": "tsc --noEmit"
+    "skillz": "bun src/skillz.ts",
+    "typecheck": "tsc --noEmit",
+    "build": "bun compile --trim src/skillz.ts --outfile dist/skillz"
   },
   "devDependencies": {
     "@types/bun": "1.5.0",
+    "meow": "14.1.0",
     "skills": "1.12.2",
     "typescript": "7.1.2"
   }
