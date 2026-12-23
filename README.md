@@ -125,12 +125,11 @@ bun install --frozen-lockfile
 bun run typecheck
 bun test
 bun run build
+SKILLZ_BINARY="$PWD/dist/skillz" bun test
 ```
 
-The build produces `dist/skillz` and repeats the tests against it. It tries
-Bun 1.5.0's experimental `bun compile --trim` first. If compilation or
-compatibility tests fail, it retries with `bun build --compile --trim --minify`.
-The build log records the selected mode and binary size.
+Bun 1.5.0 compiles `dist/skillz` ahead of time with `bun compile --trim`.
+The checks and release workflows both test the compiled executable.
 
 Push a reviewed tag such as `v1.2.3` to publish a GitHub Release with native
 Linux x64, Linux arm64 and macOS arm64 archives plus `SHA256SUMS`.

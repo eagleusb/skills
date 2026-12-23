@@ -1,4 +1,4 @@
-name: Skills integrity
+name: "skillz: integrity"
 on:
   schedule:
     - cron: "17 5 * * *"

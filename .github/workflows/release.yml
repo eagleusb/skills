@@ -1,4 +1,4 @@
-name: Release skillz
+name: "skillz: release"
 on:
   push:
     tags: ["v*.*.*"]
@@ -45,7 +45,10 @@ jobs:
           TARGET: ${{ matrix.target }}
         run: |
           test "$(bun -e 'console.log(process.platform+"-"+process.arch)')" = "$TARGET"
-          bun run build
+          bun run build --define "SKILLZ_VERSION=\"$SKILLZ_VERSION\""
+          test "$(dist/skillz --version)" = "$SKILLZ_VERSION"
+          dist/skillz list
+          SKILLZ_BINARY="$PWD/dist/skillz" bun test
           tar -czf "skillz-$TARGET.tar.gz" -C dist skillz
       - uses: actions/upload-artifact@v7.0.2
         with:

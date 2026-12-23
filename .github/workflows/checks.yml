@@ -1,4 +1,4 @@
-name: Checks
+name: "skillz: checks"
 on:
   pull_request:
   push:
@@ -20,3 +20,7 @@ jobs:
       - run: bun run typecheck
       - run: bun test
       - run: bun run build
+      - run: |
+          test "$(dist/skillz --version)" = dev
+          dist/skillz list
+          SKILLZ_BINARY="$PWD/dist/skillz" bun test
