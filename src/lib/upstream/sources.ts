@@ -1,4 +1,4 @@
-import { query } from "../git/client";
+import { query, resolveRevision } from "../git/client";
 import { skillPath } from "../git/tree";
 
 export type Source = { repository: string; path: string; commit: string };
@@ -53,7 +53,7 @@ export async function workspace(
     throw new Error(
       "Selected skills or sources.json have local changes. Preserve them before importing.",
     );
-  const baseline = mode === "index" ? await query(["write-tree"]) : "HEAD";
+  const baseline = mode === "index" ? await query(["write-tree"]) : resolveRevision("HEAD");
   const sources: Sources = JSON.parse(
     await query(["show", baseline + ":sources.json"]),
   );

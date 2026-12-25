@@ -34,8 +34,8 @@ async function files(root: string, source: boolean) {
   return hashes;
 }
 
-export async function compare(name: string, path: string) {
-  const expected = await files(skillPath(name), true);
+export async function compare(name: string, path: string, root: string) {
+  const expected = await files(join(root, skillPath(name)), true);
   const actual = await files(path, false);
   if (
     expected.size !== actual.size ||
@@ -44,11 +44,12 @@ export async function compare(name: string, path: string) {
     throw new Error(name + ": installed files differ from checkout");
 }
 
-export async function copy(names: string[]) {
-  const checkout = await readCheckout();
+export async function copy(names: string[], root = ".") {
+  const checkout = await readCheckout(root);
   if (names.some((name) => !checkout.names.has(name)))
     throw new Error("Skill missing from discovery");
-  const result = await installSkills(".", {
+  const result = await installSkills(root, {
+    telemetry: false,
     scope: "global",
     agents: ["universal"],
     mode: "copy",

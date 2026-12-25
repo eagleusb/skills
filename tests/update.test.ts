@@ -37,6 +37,7 @@ function commit(cwd: string) {
 }
 
 function run(...names: string[]) {
+  if (names[0] === "install" || names.includes("--global")) names.push("--checkout");
   return Bun.spawnSync([...command, ...names], {
     cwd: local,
     env,
@@ -380,4 +381,16 @@ test("blocks installation before copying a locally modified skill", async () => 
   await Bun.write(join(local, "skills/gcloud/old.md"), "edited");
   expect(run("install", "gcloud").exitCode).toBe(1);
   expect(existsSync(join(root, "home/.agents/skills/gcloud"))).toBe(false);
+});
+
+test("release build refuses committed drift before compiling", async () => {
+  await Bun.write(join(local, "skills/gcloud/old.md"), "changed");
+  commit(local);
+  const result = Bun.spawnSync(["bun", join(import.meta.dir, "../src/build.ts")], {
+    cwd: local,
+    env: { ...env, SKILLZ_VERSION: "v1.0.0" },
+  });
+  expect(result.exitCode).toBe(1);
+  expect(result.stderr.toString()).toContain("differ from pinned");
+  expect(existsSync(join(local, "dist"))).toBe(false);
 });

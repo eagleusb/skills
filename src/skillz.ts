@@ -1,3 +1,4 @@
+import { embedded, type Bundle } from "./lib/skills/bundle";
 import meow from "meow";
 import { add } from "./commands/add";
 import { update } from "./commands/update";
@@ -20,6 +21,8 @@ const cli = meow(
    skillz check [skill...] [--json]
    skillz verify [--global]
    skillz report
+
+ Use --checkout with list, install or verify --global to use the local checkout.
 `,
   {
     importMeta: import.meta,
@@ -27,6 +30,7 @@ const cli = meow(
     version,
     allowUnknownFlags: false,
     flags: {
+      checkout: { type: "boolean" },
       all: { type: "boolean" },
       global: { type: "boolean" },
       json: { type: "boolean" },
@@ -34,11 +38,13 @@ const cli = meow(
   },
 );
 
-async function main() {
+async function main(bundle?: Bundle) {
   const [verb, ...names] = cli.input;
   const { all = false, global = false, json = false } = cli.flags;
   const selection = verb === "update" || verb === "install";
+  const portable = verb === "list" || verb === "install" || (verb === "verify" && global);
   if (
+    (cli.flags.checkout && !portable) ||
     (json && verb !== "check") ||
     (global && verb !== "verify") ||
     (all && !selection) ||
@@ -46,6 +52,8 @@ async function main() {
     (!selection && verb !== "add" && verb !== "check" && names.length)
   )
     return cli.showHelp(1);
+  if (bundle && portable && !cli.flags.checkout)
+    return embedded(bundle, verb, names);
   switch (verb) {
     case "list":
       return list();
@@ -65,9 +73,13 @@ async function main() {
       return cli.showHelp(1);
   }
 }
-try {
-  await main();
-} catch (error) {
-  console.error(error instanceof Error ? error.message : error);
-  process.exitCode = 1;
+export async function run(bundle?: Bundle) {
+  try {
+    await main(bundle);
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : error);
+    process.exitCode = 1;
+  }
 }
+
+if (import.meta.main) await run();

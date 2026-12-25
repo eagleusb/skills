@@ -3,7 +3,7 @@
   "scripts": {
     "skillz": "bun src/skillz.ts",
     "typecheck": "tsc --noEmit",
-    "build": "bun compile --trim src/skillz.ts --outfile dist/skillz"
+    "build": "bun src/build.ts"
   },
   "devDependencies": {
     "@types/bun": "1.5.0",

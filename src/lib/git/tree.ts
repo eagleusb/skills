@@ -2,6 +2,7 @@ import { git } from "./client";
 export function validateSkill(tree: string, name: string, cwd: string) {
   const files = git(["ls-tree", "-rz", tree], { cwd }).toString().split("\0");
 
+  const blobs = new Map<string, string>();
   for (const file of files) {
     if (!file) {
       continue;
@@ -23,6 +24,7 @@ export function validateSkill(tree: string, name: string, cwd: string) {
         `Unsupported upstream file in ${name}: ${JSON.stringify(path)}`,
       );
     }
+    blobs.set(path, file.slice("100644 blob ".length, file.indexOf("\t")));
   }
 
   const markdown = git(["show", `${tree}:SKILL.md`], { cwd }).toString();
@@ -39,6 +41,7 @@ export function validateSkill(tree: string, name: string, cwd: string) {
   ) {
     throw new Error(`Invalid SKILL.md for ${name}`);
   }
+  return blobs;
 }
 
 export function skillPath(name: string) {

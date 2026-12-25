@@ -14,8 +14,8 @@ async function verifyLockfile(path: string, expected: ReadonlySet<string>) {
   }
 }
 
-export async function globalSkills() {
-  const checkout = await readCheckout();
+export async function globalSkills(root = ".") {
+  const checkout = await readCheckout(root);
   const { skills, lockFiles } = await listSkills({ scope: "global" });
   await verifyLockfile(lockFiles.global, checkout.names);
 
@@ -34,7 +34,7 @@ export async function globalSkills() {
       throw new Error(`${skill.name} points to a different source`);
     }
 
-    await compare(skill.name, skill.path);
+    await compare(skill.name, skill.path, root);
     missing.delete(skill.name);
   }
 
