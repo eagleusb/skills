@@ -6,10 +6,20 @@ import { verifyPin } from "./lib/upstream/integrity";
 import { workspace } from "./lib/upstream/sources";
 import { validatePath } from "./lib/skills/bundle";
 
+const version = process.env.SKILLZ_VERSION;
+if (version !== undefined && !/^v[0-9]+\.[0-9]+\.[0-9]+$/.test(version))
+  throw new Error("Expected SKILLZ_VERSION in vX.Y.Z format");
+
+// Accept the release workflow's matching definition, never arbitrary flags.
+const args = Bun.argv.slice(2);
+const define = version ? ["--define", `SKILLZ_VERSION=${JSON.stringify(version)}`] : [];
+if (args.length && (args.length !== define.length || args.some((arg, i) => arg !== define[i])))
+  throw new Error("Unexpected build arguments");
+
 const { baseline, names, sources } = await workspace("install");
 
 // The release workflow exports SKILLZ_VERSION for both build targets.
-if (process.env.SKILLZ_VERSION) {
+if (version) {
   process.env.SKILLZ_HTTPS ??= "1";
   await withSession(async ({ clone }) => {
     for (const name of names) {
@@ -42,8 +52,18 @@ try {
     await run({ data, digest: "${digest}" });
   `);
   const result = Bun.spawnSync([
-    process.execPath, "compile", "--trim", "--no-compile-autoload-dotenv",
-    `${dir}/main.ts`, "--outfile", "dist/skillz", ...Bun.argv.slice(2),
+    process.execPath,
+    "compile",
+    "--trim",
+    "--aot-harden=proof-checks,bounds-checks",
+    "--disallow-code-generation-from-strings=strict",
+    "--no-compile-function-source",
+    "--no-compile-autoload-dotenv",
+    "--no-compile-autoload-bunfig",
+    "--no-compile-autoload-tsconfig",
+    "--no-compile-autoload-package-json",
+    ...define,
+    `${dir}/main.ts`, "--outfile", "dist/skillz",
   ], { stdout: "inherit", stderr: "inherit" });
   if (result.exitCode !== 0) throw new Error("Compilation failed");
 } finally {

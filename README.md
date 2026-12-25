@@ -140,6 +140,12 @@ SKILLZ_BINARY="$PWD/dist/skillz" bun test
 ```
 
 Bun 1.5.0 compiles `dist/skillz` ahead of time with `bun compile --trim`.
+The executable enables AOT proof and bounds checks, blocks dynamic code
+generation from strings and omits function source. It disables automatic
+loading of `.env`, `bunfig.toml`, `tsconfig.json` and `package.json` at runtime.
+The build accepts only the release workflow's matching `SKILLZ_VERSION`
+definition as a compiler argument.
+
 The build requires a clean skill inventory and manifest. It reads committed
 Git blobs from HEAD, validates the skill trees and embeds files as inert data.
 Local development builds trust this commit. The release workflow sets
