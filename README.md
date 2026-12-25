@@ -2,7 +2,7 @@
 
 [![Skills integrity](https://github.com/eagleusb/skills/actions/workflows/skills.yml/badge.svg?branch=main)](https://github.com/eagleusb/skills/actions/workflows/skills.yml)
 
-This checkout supplies the shared installation in `~/.agents/skills/` for Codex,
+This repository supplies the shared installation in `~/.agents/skills/` for Codex,
 `agy` and `vibe-cli`. Each directory under [skills/](skills/) is a reviewed copy
 of a GitHub directory pinned in [sources.json](sources.json).
 
@@ -43,7 +43,7 @@ alone. The comparison links show all repository changes between commits.
 
 ## Run skillz
 
-Run from the root of this Git checkout. Download the matching archive and
+Download the matching archive and
 `SHA256SUMS` from [Releases](https://github.com/eagleusb/skills/releases).
 For example, on Linux x64, from the download directory:
 
@@ -53,22 +53,18 @@ tar -xzf skillz-linux-x64.tar.gz
 install -Dm755 skillz "$HOME/.local/bin/skillz"
 ```
 
-Add `~/.local/bin` to your PATH. The binary needs Git and reads the current
-checkout's manifest. GitHub access defaults to SSH. Set `SKILLZ_HTTPS=1`
-to use HTTPS for public upstream repositories.
-
-Alternatively, install Bun 1.5.0, run `bun install --frozen-lockfile` and
-substitute `bun run skillz` for `skillz` below.
+Add `~/.local/bin` to your PATH. The binary includes the reviewed skills.
+Listing, installing and verifying the global installation work offline from
+any directory, without Git or Bun.
 
 ## Install reviewed skills
 
-Start on a clean, reviewed main branch. Save local edits to installed skills
-before replacing them. Installation verifies selected pins and uses the
+Save local edits to installed skills before replacing them. The binary checks
+the embedded data against its SHA-256 digest and uses the
 [Vercel Skills API](https://github.com/vercel-labs/skills/blob/v1.12.2/docs/api.md)
 to copy files to the universal global destination.
 
 ```sh
-git status --short
 skillz list
 skillz install --all
 skillz verify --global
@@ -78,6 +74,21 @@ Use `skillz install gcloud` to refresh a subset. Global verification checks the
 entire inventory, lockfile, source and installed file contents using SHA-256.
 It accounts for Vercel's copy exclusions. Reinstalling leaves obsolete skills
 on disk. Review and remove those separately.
+
+The lockfile identifies the bundle by its temporary source directory
+`~/.skillz-<digest>`. The CLI creates it privately, refuses existing paths
+and removes it after use. Run `install --all` after switching bundles to
+refresh every lock entry.
+
+## Work from a checkout
+
+Run maintenance commands from the Git checkout root. Use `--checkout` with
+`list`, `install` and `verify --global` to use reviewed local files instead.
+Checkout installation requires clean selected files and verifies upstream
+pins. GitHub access defaults to SSH. Set `SKILLZ_HTTPS=1` for HTTPS.
+
+To run from source, install Bun 1.5.0, run `bun install --frozen-lockfile`
+and substitute `bun run skillz` for `skillz`. Source runs always use the checkout.
 
 ## Check, add and update
 
@@ -129,7 +140,19 @@ SKILLZ_BINARY="$PWD/dist/skillz" bun test
 ```
 
 Bun 1.5.0 compiles `dist/skillz` ahead of time with `bun compile --trim`.
-The checks and release workflows both test the compiled executable.
+The executable enables AOT proof and bounds checks, blocks dynamic code
+generation from strings and omits function source. It disables automatic
+loading of `.env`, `bunfig.toml`, `tsconfig.json` and `package.json` at runtime.
+The build accepts only the release workflow's matching `SKILLZ_VERSION`
+definition as a compiler argument.
+
+The build requires a clean skill inventory and manifest. It reads committed
+Git blobs from HEAD, validates the skill trees and embeds files as inert data.
+Local development builds trust this commit. The release workflow sets
+`SKILLZ_VERSION`, which also requires verification against each pinned
+upstream tree over HTTPS before compilation. Both workflows test the binary.
+The embedded digest detects corruption. Verify the release archive separately
+before trusting the executable.
 
 Push a reviewed tag such as `v1.2.3` to publish a GitHub Release with native
 Linux x64 and arm64 archives plus `SHA256SUMS`.

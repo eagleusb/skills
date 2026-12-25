@@ -1,7 +1,7 @@
 import { resolveSource } from "skills";
 
-export async function readCheckout() {
-  const checkout = await resolveSource(".");
+export async function readCheckout(root = ".") {
+  const checkout = await resolveSource(root);
 
   try {
     const names = new Set<string>();

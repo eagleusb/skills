@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const command = process.env.SKILLZ_BINARY
-  ? [process.env.SKILLZ_BINARY]
+  ? [process.env.SKILLZ_BINARY, "--checkout"]
   : ["bun", join(import.meta.dir, "../src/skillz.ts")];
 const markdown = "---\nname: example\ndescription: Example skill\n---\n";
 let root: string;
