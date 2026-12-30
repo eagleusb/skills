@@ -6,12 +6,18 @@ This repository supplies the shared installation in `~/.agents/skills/` for Code
 `agy` and `vibe-cli`. Each directory under [skills/](skills/) is a reviewed copy
 of a GitHub directory pinned in [sources.json](sources.json).
 
-## Upstream status
+```text
+Usage
+  skillz list [--checkout]
+  skillz add <owner/repo> <path>
+  skillz update <skill...> | --all
+  skillz install <skill...> | --all [--checkout]
+  skillz check [skill...] [--json]
+  skillz verify [--global [--checkout]]
+  skillz report
+```
 
-The daily check runs at 05:17 UTC. The badge reports workflow health.
-A new upstream version leaves the check green while local drift, rewritten
-history or an incomplete check fails it. Updates compare the skill directory
-alone. The comparison links show all repository changes between commits.
+## Upstream Status
 
 <!-- skillz:start -->
 21/21 verified · 2 updates available
@@ -41,11 +47,11 @@ alone. The comparison links show all repository changes between commits.
 | [terraform-style-guide](skills/terraform-style-guide/) | [hashicorp/agent-skills](https://github.com/hashicorp/agent-skills/tree/5e30fa5c867ba6777c37e4206babfd08049c396f/plugins/terraform/skills/terraform-style-guide) | [5e30fa5](https://github.com/hashicorp/agent-skills/commit/5e30fa5c867ba6777c37e4206babfd08049c396f) | ✅ Verified | Current |
 <!-- skillz:end -->
 
-## Run skillz
+## Install
 
-Download the matching archive and
-`SHA256SUMS` from [Releases](https://github.com/eagleusb/skills/releases).
-For example, on Linux x64, from the download directory:
+### CLI binary
+
+Download the matching archive and `SHA256SUMS` from [Releases](https://github.com/eagleusb/skills/releases):
 
 ```sh
 grep ' skillz-linux-x64.tar.gz$' SHA256SUMS | sha256sum --check
@@ -53,16 +59,11 @@ tar -xzf skillz-linux-x64.tar.gz
 install -Dm755 skillz "$HOME/.local/bin/skillz"
 ```
 
-Add `~/.local/bin` to your PATH. The binary includes the reviewed skills.
-Listing, installing and verifying the global installation work offline from
-any directory, without Git or Bun.
+### Skills
 
-## Install reviewed skills
-
-Save local edits to installed skills before replacing them. The binary checks
-the embedded data against its SHA-256 digest and uses the
+The binary verifies the embedded data against its SHA-256 digest and uses the
 [Vercel Skills API](https://github.com/vercel-labs/skills/blob/v1.12.2/docs/api.md)
-to copy files to the universal global destination.
+to copy files to the universal global destination:
 
 ```sh
 skillz list
@@ -72,34 +73,36 @@ skillz verify --global
 
 Use `skillz install gcloud` to refresh a subset. Global verification checks the
 entire inventory, lockfile, source and installed file contents using SHA-256.
-It accounts for Vercel's copy exclusions. Reinstalling leaves obsolete skills
-on disk. Review and remove those separately.
 
 The lockfile identifies the bundle by its temporary source directory
 `~/.skillz-<digest>`. The CLI creates it privately, refuses existing paths
-and removes it after use. Run `install --all` after switching bundles to
-refresh every lock entry.
+and removes it after use.
 
-## Work from a checkout
+## Maintenance
 
-Run maintenance commands from the Git checkout root. Use `--checkout` with
-`list`, `install` and `verify --global` to use reviewed local files instead.
-Checkout installation requires clean selected files and verifies upstream
-pins. GitHub access defaults to SSH. Set `SKILLZ_HTTPS=1` for HTTPS.
+### Checkout and source
 
-To run from source, install Bun 1.5.0, run `bun install --frozen-lockfile`
-and substitute `bun run skillz` for `skillz`. Source runs always use the checkout.
+Run maintenance commands from the Git checkout root. Pass `--checkout` to
+`list`, `install` or `verify --global` to use clean local files verified
+against upstream pins. GitHub access defaults to SSH; set `SKILLZ_HTTPS=1` for
+HTTPS.
 
-## Check, add and update
+To run from source, install Bun 1.5.0, run `bun install --frozen-lockfile` and
+substitute `bun run skillz` (source runs always use the checkout).
 
-`skillz check` compares the Git index to pinned upstream trees and checks for
-updates on default branches. Use `skillz check gcloud --json` for automation.
-`skillz report` refreshes the table above. Both commands return nonzero on
-verification errors. Run `skillz verify` for just the pinned baseline.
+### Check and report
 
-Start additions and updates on review branches. For a new skill, pass the
-repository and the path containing SKILL.md. The directory name must match
-the frontmatter name. Run one of these commands per review:
+- `skillz check`: compare the Git index to pinned upstream trees and check for
+  default-branch updates (pass `--json` for automation).
+- `skillz report`: refresh the status table above.
+- `skillz verify`: check only the pinned baseline.
+
+`check` and `report` exit nonzero on verification errors.
+
+### Add and update
+
+Start changes on a review branch. For a new skill, pass the repository and
+directory containing `SKILL.md` (matching the frontmatter name).
 
 ```sh
 git switch -c review/skills
@@ -109,10 +112,11 @@ skillz update gcloud gh-stack
 skillz update --all
 ```
 
-The importer checks ancestry, rejects unsafe file types and protects local
-changes. It applies the full batch as an unstaged patch. Unchanged skill
-trees retain their pins. Inspect the complete diff, stage the intended files
-and pins together, then verify the index.
+### Review and stage
+
+Changes apply as an unstaged patch, leaving unchanged skills pinned. Inspect
+the diff, stage the skill files and `sources.json` together, then verify the
+index:
 
 ```sh
 git diff
@@ -121,15 +125,17 @@ skillz verify
 skillz list
 ```
 
-Git tree IDs cover paths, contents and file modes. They do not authenticate
-publishers. Review repository and path changes, instructions, dependencies,
-permissions and scripts. Include printed commit links in the pull request.
-Only refresh the shared installation after review and merge.
+Git tree IDs do not authenticate publishers. Review repository and path
+changes, instructions, dependencies, permissions and scripts, include printed
+commit links in the pull request, and refresh the global installation only
+after merge.
 
 ## Development and releases
 
-The [entrypoint](src/skillz.ts) dispatches verbs to commands backed by shared
-modules in [src/lib/](src/lib/). Tests use temporary repositories and homes.
+### Test and build
+
+The CLI starts at [src/skillz.ts](src/skillz.ts) with shared modules in
+[src/lib/](src/lib/).
 
 ```sh
 bun install --frozen-lockfile
@@ -139,33 +145,23 @@ bun run build
 SKILLZ_BINARY="$PWD/dist/skillz" bun test
 ```
 
-Bun 1.5.0 compiles `dist/skillz` ahead of time with `bun compile --trim`.
-The executable enables AOT proof and bounds checks, blocks dynamic code
-generation from strings and omits function source. It disables automatic
-loading of `.env`, `bunfig.toml`, `tsconfig.json` and `package.json` at runtime.
-The build accepts only the release workflow's matching `SKILLZ_VERSION`
-definition as a compiler argument.
+`bun run build` compiles `dist/skillz` with Bun 1.5.0 from a clean, committed
+`skills/` and `sources.json`.
 
-The build requires a clean skill inventory and manifest. It reads committed
-Git blobs from HEAD, validates the skill trees and embeds files as inert data.
-Local development builds trust this commit. The release workflow sets
-`SKILLZ_VERSION`, which also requires verification against each pinned
-upstream tree over HTTPS before compilation. Both workflows test the binary.
-The embedded digest detects corruption. Verify the release archive separately
-before trusting the executable.
+### Releases
 
-Push a reviewed tag such as `v1.2.3` to publish a GitHub Release with native
-Linux x64 and arm64 archives plus `SHA256SUMS`.
-The daily workflow needs permission to commit README changes to main.
+Release builds set `SKILLZ_VERSION`, verify each pinned upstream tree before
+compiling, and run the tests against the binary. Push a tag such as `v1.2.3`
+to publish a GitHub Release with Linux x64 and arm64 archives plus
+`SHA256SUMS`.
 
-After changing a workflow or action reference, run the following with an
-authenticated GitHub CLI and commit the generated lockfile with the workflow.
+### Workflows
+
+After changing a workflow, update and verify
+[.github/workflows/actions.lock](.github/workflows/actions.lock) (use
+`--relock` for intentional pin updates) and commit it:
 
 ```sh
-gh extension install github/gh-actions-lock
 gh actions-lock
 gh actions-lock --verify
 ```
-
-Use `gh actions-lock --relock` only for intentional pin updates and review
-the resulting changes to [.github/workflows/actions.lock](.github/workflows/actions.lock).
