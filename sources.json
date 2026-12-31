@@ -103,5 +103,10 @@
     "repository": "hashicorp/agent-skills",
     "path": "plugins/terraform/skills/terraform-style-guide",
     "commit": "5e30fa5c867ba6777c37e4206babfd08049c396f"
+  },
+  "microsandbox": {
+    "repository": "superradcompany/skills",
+    "path": "microsandbox",
+    "commit": "9342eec87c8da0808b052eb90e4717810bff3c6d"
   }
 }
